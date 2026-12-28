@@ -1,0 +1,259 @@
+<dashboard version="2" theme="dark">
+  <label>Guide</label>
+  <description>How to use the app.</description>
+  <definition><![CDATA[
+{
+  "title": "Guide",
+  "description": "How to use the app.",
+  "dataSources": {},
+  "visualizations": {
+    "viz_1": {
+      "type": "splunk.markdown",
+      "options": {
+        "backgroundColor": "#171A20",
+        "markdown": "# ES Assignment Notifications for Splunk\n\nSends one message to an analyst when a finding is assigned to them, and escalates findings left untriaged past their SLA.\n\n## How to use it\n1. Check that owners have an e-mail address on their Splunk account.\n2. Review the targets per urgency in the `esn_sla_targets` lookup.\n3. Enable *ES - notify new assignments* and *ES - untriaged findings past SLA* in *Settings > Searches, reports, and alerts*. Both ship disabled.\n4. Add a Microsoft Teams webhook or a ServiceNow action if you use them.\n\n## Requirements\nSplunk Enterprise Security 7 or 8. The app reads the `incident_review` and `notable` macros of ES; change `esn_review_history` if your ES differs. The 3D map needs Splunk Cloud 10.1.2507+ or Enterprise 10.2+.\n\n### Support\nDeveloper supported. Contact: ali.zemour@gmail.com\n",
+        "fontColor": "#E6E9EE"
+      }
+    },
+    "tab_0_bg": {
+      "type": "splunk.rectangle",
+      "options": {
+        "fillColor": "#171A20",
+        "fillOpacity": 1,
+        "strokeColor": "#2A2F38",
+        "rx": 8
+      },
+      "eventHandlers": [
+        {
+          "type": "drilldown.customUrl",
+          "options": {
+            "url": "/app/es_assignment_notifications_for_splunk/esn_overview",
+            "newTab": false
+          }
+        }
+      ]
+    },
+    "tab_0_icon": {
+      "type": "splunk.image",
+      "options": {
+        "src": "/static/app/es_assignment_notifications_for_splunk/icons/home.svg"
+      },
+      "eventHandlers": [
+        {
+          "type": "drilldown.customUrl",
+          "options": {
+            "url": "/app/es_assignment_notifications_for_splunk/esn_overview",
+            "newTab": false
+          }
+        }
+      ]
+    },
+    "tab_0_label": {
+      "type": "splunk.markdown",
+      "options": {
+        "markdown": "[**Overview**](/app/es_assignment_notifications_for_splunk/esn_overview)",
+        "fontColor": "#C9CED6",
+        "fontSize": "small"
+      }
+    },
+    "tab_1_bg": {
+      "type": "splunk.rectangle",
+      "options": {
+        "fillColor": "#171A20",
+        "fillOpacity": 1,
+        "strokeColor": "#2A2F38",
+        "rx": 8
+      },
+      "eventHandlers": [
+        {
+          "type": "drilldown.customUrl",
+          "options": {
+            "url": "/app/es_assignment_notifications_for_splunk/esn_map3d",
+            "newTab": false
+          }
+        }
+      ]
+    },
+    "tab_1_icon": {
+      "type": "splunk.image",
+      "options": {
+        "src": "/static/app/es_assignment_notifications_for_splunk/icons/net.svg"
+      },
+      "eventHandlers": [
+        {
+          "type": "drilldown.customUrl",
+          "options": {
+            "url": "/app/es_assignment_notifications_for_splunk/esn_map3d",
+            "newTab": false
+          }
+        }
+      ]
+    },
+    "tab_1_label": {
+      "type": "splunk.markdown",
+      "options": {
+        "markdown": "[**3D map**](/app/es_assignment_notifications_for_splunk/esn_map3d)",
+        "fontColor": "#C9CED6",
+        "fontSize": "small"
+      }
+    },
+    "tab_2_bg": {
+      "type": "splunk.rectangle",
+      "options": {
+        "fillColor": "#3B82F6",
+        "fillOpacity": 0.95,
+        "strokeColor": "#3B82F6",
+        "rx": 8
+      },
+      "eventHandlers": [
+        {
+          "type": "drilldown.customUrl",
+          "options": {
+            "url": "/app/es_assignment_notifications_for_splunk/guide",
+            "newTab": false
+          }
+        }
+      ]
+    },
+    "tab_2_icon": {
+      "type": "splunk.image",
+      "options": {
+        "src": "/static/app/es_assignment_notifications_for_splunk/icons/book_on.svg"
+      },
+      "eventHandlers": [
+        {
+          "type": "drilldown.customUrl",
+          "options": {
+            "url": "/app/es_assignment_notifications_for_splunk/guide",
+            "newTab": false
+          }
+        }
+      ]
+    },
+    "tab_2_label": {
+      "type": "splunk.markdown",
+      "options": {
+        "markdown": "[**Guide**](/app/es_assignment_notifications_for_splunk/guide)",
+        "fontColor": "#FFFFFF",
+        "fontSize": "small"
+      }
+    }
+  },
+  "inputs": {},
+  "defaults": {},
+  "layout": {
+    "type": "absolute",
+    "globalInputs": [],
+    "options": {
+      "width": 1440,
+      "height": 956,
+      "display": "auto-scale",
+      "backgroundColor": "#0E1014"
+    },
+    "structure": [
+      {
+        "item": "tab_0_bg",
+        "type": "block",
+        "position": {
+          "x": 10,
+          "y": 0,
+          "w": 200,
+          "h": 44
+        }
+      },
+      {
+        "item": "tab_0_icon",
+        "type": "block",
+        "position": {
+          "x": 22,
+          "y": 10,
+          "w": 24,
+          "h": 24
+        }
+      },
+      {
+        "item": "tab_0_label",
+        "type": "block",
+        "position": {
+          "x": 52,
+          "y": 9,
+          "w": 152,
+          "h": 30
+        }
+      },
+      {
+        "item": "tab_1_bg",
+        "type": "block",
+        "position": {
+          "x": 218,
+          "y": 0,
+          "w": 200,
+          "h": 44
+        }
+      },
+      {
+        "item": "tab_1_icon",
+        "type": "block",
+        "position": {
+          "x": 230,
+          "y": 10,
+          "w": 24,
+          "h": 24
+        }
+      },
+      {
+        "item": "tab_1_label",
+        "type": "block",
+        "position": {
+          "x": 260,
+          "y": 9,
+          "w": 152,
+          "h": 30
+        }
+      },
+      {
+        "item": "tab_2_bg",
+        "type": "block",
+        "position": {
+          "x": 426,
+          "y": 0,
+          "w": 200,
+          "h": 44
+        }
+      },
+      {
+        "item": "tab_2_icon",
+        "type": "block",
+        "position": {
+          "x": 438,
+          "y": 10,
+          "w": 24,
+          "h": 24
+        }
+      },
+      {
+        "item": "tab_2_label",
+        "type": "block",
+        "position": {
+          "x": 468,
+          "y": 9,
+          "w": 152,
+          "h": 30
+        }
+      },
+      {
+        "item": "viz_1",
+        "type": "block",
+        "position": {
+          "x": 10,
+          "y": 56,
+          "w": 1420,
+          "h": 880
+        }
+      }
+    ]
+  }
+}
+]]></definition>
+  <meta type="hiddenElements"><![CDATA[{"hideEdit": false, "hideOpenInSearch": false, "hideExport": false}]]></meta>
+</dashboard>

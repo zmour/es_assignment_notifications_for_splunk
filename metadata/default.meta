@@ -1,0 +1,22 @@
+[]
+access = read : [ * ], write : [ admin, sc_admin ]
+export = none
+
+[commands/esnotify]
+access = read : [ admin, sc_admin, ess_admin ], write : [ admin, sc_admin ]
+export = system
+
+[collections/esnotify_sent]
+access = read : [ admin, sc_admin, ess_admin ], write : [ admin, sc_admin, ess_admin ]
+
+[macros]
+export = system
+
+[transforms]
+access = read : [ * ], write : [ admin, sc_admin, ess_admin ]
+
+[lookups]
+access = read : [ * ], write : [ admin, sc_admin, ess_admin ]
+
+[visualizations/flowmap]
+export = system

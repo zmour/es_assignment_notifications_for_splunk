@@ -1,0 +1,1347 @@
+<dashboard version="2" theme="dark">
+  <label>Assignment notifications</label>
+  <description>Who got which finding, who was notified, and what is still untriaged past its SLA. ES 7 and ES 8.</description>
+  <definition><![CDATA[
+{
+  "title": "Assignment notifications",
+  "description": "Who got which finding, who was notified, and what is still untriaged past its SLA. ES 7 and ES 8.",
+  "dataSources": {
+    "ds_8": {
+      "type": "ds.search",
+      "name": "ds_8",
+      "options": {
+        "query": "| `esn_new_assignments(24h)` | stats count",
+        "queryParameters": {
+          "earliest": "$global_time.earliest$",
+          "latest": "$global_time.latest$"
+        }
+      }
+    },
+    "ds_13": {
+      "type": "ds.search",
+      "name": "ds_13",
+      "options": {
+        "query": "| inputlookup esnotify_sent | where sent_at>=relative_time(now(),\"-24h\") | stats count",
+        "queryParameters": {
+          "earliest": "$global_time.earliest$",
+          "latest": "$global_time.latest$"
+        }
+      }
+    },
+    "ds_18": {
+      "type": "ds.search",
+      "name": "ds_18",
+      "options": {
+        "query": "| `esn_untriaged(5)` | stats count",
+        "queryParameters": {
+          "earliest": "$global_time.earliest$",
+          "latest": "$global_time.latest$"
+        }
+      }
+    },
+    "ds_23": {
+      "type": "ds.search",
+      "name": "ds_23",
+      "options": {
+        "query": "| `esn_new_assignments(7d)` | esnotify dryrun=true | where notify_status!=\"to notify\" | stats dc(owner)",
+        "queryParameters": {
+          "earliest": "$global_time.earliest$",
+          "latest": "$global_time.latest$"
+        }
+      }
+    },
+    "ds_28": {
+      "type": "ds.search",
+      "name": "ds_28",
+      "options": {
+        "query": "| `esn_new_assignments(7d)` | where like(change, \"reassigned%\") | stats count",
+        "queryParameters": {
+          "earliest": "$global_time.earliest$",
+          "latest": "$global_time.latest$"
+        }
+      }
+    },
+    "ds_33": {
+      "type": "ds.search",
+      "name": "ds_33",
+      "options": {
+        "query": "| `esn_new_assignments(7d)` | stats dc(owner)",
+        "queryParameters": {
+          "earliest": "$global_time.earliest$",
+          "latest": "$global_time.latest$"
+        }
+      }
+    },
+    "ds_36": {
+      "type": "ds.search",
+      "name": "ds_36",
+      "options": {
+        "query": "| `esn_new_assignments(7d)` | eval assigned_by=coalesce(assigned_by,\"unknown\"), urgency=lower(coalesce(urgency,\"unknown\")) | stats count by assigned_by owner urgency | join type=left owner [| `esn_untriaged(5)` | stats count as untriaged by owner] | eval u=if(untriaged>0,1,0) | appendpipe [stats sum(count) as value max(u) as target_flag by assigned_by owner | rename assigned_by as source owner as target | eval source_group=\"Assigned by\", target_group=\"Analysts\", source_flag=0] | appendpipe [where isnotnull(urgency) | stats sum(count) as value max(u) as source_flag by owner urgency | rename owner as source urgency as target | eval source_group=\"Analysts\", target_group=\"Urgency\", target_flag=0] | where isnotnull(source_group) | table source target value source_group target_group source_flag target_flag",
+        "queryParameters": {
+          "earliest": "$global_time.earliest$",
+          "latest": "$global_time.latest$"
+        }
+      }
+    },
+    "ds_39": {
+      "type": "ds.search",
+      "name": "ds_39",
+      "options": {
+        "query": "| `esn_new_assignments(7d)` | esnotify dryrun=true | stats count by notify_status",
+        "queryParameters": {
+          "earliest": "$global_time.earliest$",
+          "latest": "$global_time.latest$"
+        }
+      }
+    },
+    "ds_42": {
+      "type": "ds.search",
+      "name": "ds_42",
+      "options": {
+        "query": "| `esn_new_assignments(7d)` | eval urgency=lower(urgency) | timechart span=1d count by urgency",
+        "queryParameters": {
+          "earliest": "$global_time.earliest$",
+          "latest": "$global_time.latest$"
+        }
+      }
+    },
+    "ds_45": {
+      "type": "ds.search",
+      "name": "ds_45",
+      "options": {
+        "query": "| `esn_new_assignments(7d)` | stats count by owner | sort - count | head 15",
+        "queryParameters": {
+          "earliest": "$global_time.earliest$",
+          "latest": "$global_time.latest$"
+        }
+      }
+    },
+    "ds_48": {
+      "type": "ds.search",
+      "name": "ds_48",
+      "options": {
+        "query": "| `esn_new_assignments(7d)` | esnotify dryrun=true | table _time rule_id owner change assigned_by urgency status_label owner_email notify_status",
+        "queryParameters": {
+          "earliest": "$global_time.earliest$",
+          "latest": "$global_time.latest$"
+        }
+      }
+    },
+    "ds_51": {
+      "type": "ds.search",
+      "name": "ds_51",
+      "options": {
+        "query": "| `esn_untriaged(5)` | table _time rule_name urgency owner age_minutes ack_minutes sla_stage | sort - age_minutes",
+        "queryParameters": {
+          "earliest": "$global_time.earliest$",
+          "latest": "$global_time.latest$"
+        }
+      }
+    }
+  },
+  "visualizations": {
+    "viz_1": {
+      "type": "splunk.rectangle",
+      "options": {
+        "fillColor": "#141821",
+        "strokeColor": "#141821",
+        "rx": 0
+      }
+    },
+    "viz_2": {
+      "type": "splunk.rectangle",
+      "options": {
+        "fillColor": "#3B82F6",
+        "fillOpacity": 0.85,
+        "strokeColor": "#3B82F6",
+        "rx": 0
+      }
+    },
+    "viz_3": {
+      "type": "splunk.image",
+      "options": {
+        "src": "/static/app/es_assignment_notifications_for_splunk/icons/app.png",
+        "preserveAspectRatio": true
+      }
+    },
+    "viz_4": {
+      "type": "splunk.markdown",
+      "options": {
+        "markdown": "## Assignment notifications\nWho got which finding, who was notified, and what is still untriaged past its SLA. ES 7 and ES 8.",
+        "fontColor": "#E6E9EE"
+      }
+    },
+    "viz_5": {
+      "type": "splunk.rectangle",
+      "options": {
+        "fillColor": "#171A20",
+        "strokeColor": "#2A2F38",
+        "strokeWidth": 1,
+        "rx": 10
+      }
+    },
+    "viz_6": {
+      "type": "splunk.rectangle",
+      "options": {
+        "fillColor": "#3B82F6",
+        "fillOpacity": 0.14,
+        "strokeColor": "#3B82F6",
+        "strokeOpacity": 0.35,
+        "strokeWidth": 1,
+        "rx": 10
+      }
+    },
+    "viz_7": {
+      "type": "splunk.image",
+      "options": {
+        "src": "/static/app/es_assignment_notifications_for_splunk/icons/inbox.svg",
+        "preserveAspectRatio": true
+      }
+    },
+    "viz_9": {
+      "type": "splunk.singlevalue",
+      "title": "Assignments (24h)",
+      "options": {
+        "backgroundColor": "transparent",
+        "majorColor": "#E6E9EE",
+        "majorFontSize": 30,
+        "trendDisplay": "off",
+        "sparklineDisplay": "off",
+        "sparklineStrokeColor": "#3B82F6"
+      },
+      "dataSources": {
+        "primary": "ds_8"
+      }
+    },
+    "viz_10": {
+      "type": "splunk.rectangle",
+      "options": {
+        "fillColor": "#171A20",
+        "strokeColor": "#2A2F38",
+        "strokeWidth": 1,
+        "rx": 10
+      }
+    },
+    "viz_11": {
+      "type": "splunk.rectangle",
+      "options": {
+        "fillColor": "#53A051",
+        "fillOpacity": 0.14,
+        "strokeColor": "#53A051",
+        "strokeOpacity": 0.35,
+        "strokeWidth": 1,
+        "rx": 10
+      }
+    },
+    "viz_12": {
+      "type": "splunk.image",
+      "options": {
+        "src": "/static/app/es_assignment_notifications_for_splunk/icons/send.svg",
+        "preserveAspectRatio": true
+      }
+    },
+    "viz_14": {
+      "type": "splunk.singlevalue",
+      "title": "Notified (24h)",
+      "options": {
+        "backgroundColor": "transparent",
+        "majorColor": "#E6E9EE",
+        "majorFontSize": 30,
+        "trendDisplay": "off",
+        "sparklineDisplay": "off",
+        "sparklineStrokeColor": "#53A051"
+      },
+      "dataSources": {
+        "primary": "ds_13"
+      }
+    },
+    "viz_15": {
+      "type": "splunk.rectangle",
+      "options": {
+        "fillColor": "#171A20",
+        "strokeColor": "#2A2F38",
+        "strokeWidth": 1,
+        "rx": 10
+      }
+    },
+    "viz_16": {
+      "type": "splunk.rectangle",
+      "options": {
+        "fillColor": "#DC4E41",
+        "fillOpacity": 0.14,
+        "strokeColor": "#DC4E41",
+        "strokeOpacity": 0.35,
+        "strokeWidth": 1,
+        "rx": 10
+      }
+    },
+    "viz_17": {
+      "type": "splunk.image",
+      "options": {
+        "src": "/static/app/es_assignment_notifications_for_splunk/icons/alert.svg",
+        "preserveAspectRatio": true
+      }
+    },
+    "viz_19": {
+      "type": "splunk.singlevalue",
+      "title": "Untriaged past SLA",
+      "options": {
+        "backgroundColor": "transparent",
+        "majorColor": "#E6E9EE",
+        "majorFontSize": 30,
+        "trendDisplay": "off",
+        "sparklineDisplay": "off",
+        "sparklineStrokeColor": "#DC4E41"
+      },
+      "dataSources": {
+        "primary": "ds_18"
+      }
+    },
+    "viz_20": {
+      "type": "splunk.rectangle",
+      "options": {
+        "fillColor": "#171A20",
+        "strokeColor": "#2A2F38",
+        "strokeWidth": 1,
+        "rx": 10
+      }
+    },
+    "viz_21": {
+      "type": "splunk.rectangle",
+      "options": {
+        "fillColor": "#F1813F",
+        "fillOpacity": 0.14,
+        "strokeColor": "#F1813F",
+        "strokeOpacity": 0.35,
+        "strokeWidth": 1,
+        "rx": 10
+      }
+    },
+    "viz_22": {
+      "type": "splunk.image",
+      "options": {
+        "src": "/static/app/es_assignment_notifications_for_splunk/icons/mail.svg",
+        "preserveAspectRatio": true
+      }
+    },
+    "viz_24": {
+      "type": "splunk.singlevalue",
+      "title": "Owners without e-mail",
+      "options": {
+        "backgroundColor": "transparent",
+        "majorColor": "#E6E9EE",
+        "majorFontSize": 30,
+        "trendDisplay": "off",
+        "sparklineDisplay": "off",
+        "sparklineStrokeColor": "#F1813F"
+      },
+      "dataSources": {
+        "primary": "ds_23"
+      }
+    },
+    "viz_25": {
+      "type": "splunk.rectangle",
+      "options": {
+        "fillColor": "#171A20",
+        "strokeColor": "#2A2F38",
+        "strokeWidth": 1,
+        "rx": 10
+      }
+    },
+    "viz_26": {
+      "type": "splunk.rectangle",
+      "options": {
+        "fillColor": "#A78BFA",
+        "fillOpacity": 0.14,
+        "strokeColor": "#A78BFA",
+        "strokeOpacity": 0.35,
+        "strokeWidth": 1,
+        "rx": 10
+      }
+    },
+    "viz_27": {
+      "type": "splunk.image",
+      "options": {
+        "src": "/static/app/es_assignment_notifications_for_splunk/icons/undo.svg",
+        "preserveAspectRatio": true
+      }
+    },
+    "viz_29": {
+      "type": "splunk.singlevalue",
+      "title": "Reassignments (7 days)",
+      "options": {
+        "backgroundColor": "transparent",
+        "majorColor": "#E6E9EE",
+        "majorFontSize": 30,
+        "trendDisplay": "off",
+        "sparklineDisplay": "off",
+        "sparklineStrokeColor": "#A78BFA"
+      },
+      "dataSources": {
+        "primary": "ds_28"
+      }
+    },
+    "viz_30": {
+      "type": "splunk.rectangle",
+      "options": {
+        "fillColor": "#171A20",
+        "strokeColor": "#2A2F38",
+        "strokeWidth": 1,
+        "rx": 10
+      }
+    },
+    "viz_31": {
+      "type": "splunk.rectangle",
+      "options": {
+        "fillColor": "#22D3EE",
+        "fillOpacity": 0.14,
+        "strokeColor": "#22D3EE",
+        "strokeOpacity": 0.35,
+        "strokeWidth": 1,
+        "rx": 10
+      }
+    },
+    "viz_32": {
+      "type": "splunk.image",
+      "options": {
+        "src": "/static/app/es_assignment_notifications_for_splunk/icons/users.svg",
+        "preserveAspectRatio": true
+      }
+    },
+    "viz_34": {
+      "type": "splunk.singlevalue",
+      "title": "Analysts assigned (7 days)",
+      "options": {
+        "backgroundColor": "transparent",
+        "majorColor": "#E6E9EE",
+        "majorFontSize": 30,
+        "trendDisplay": "off",
+        "sparklineDisplay": "off",
+        "sparklineStrokeColor": "#22D3EE"
+      },
+      "dataSources": {
+        "primary": "ds_33"
+      }
+    },
+    "viz_35": {
+      "type": "splunk.rectangle",
+      "options": {
+        "fillColor": "#171A20",
+        "strokeColor": "#2A2F38",
+        "strokeWidth": 1,
+        "rx": 10
+      }
+    },
+    "viz_37": {
+      "type": "splunk.sankey",
+      "title": "Assignment flow (7 days)",
+      "options": {
+        "backgroundColor": "transparent"
+      },
+      "dataSources": {
+        "primary": "ds_36"
+      }
+    },
+    "viz_38": {
+      "type": "splunk.rectangle",
+      "options": {
+        "fillColor": "#171A20",
+        "strokeColor": "#2A2F38",
+        "strokeWidth": 1,
+        "rx": 10
+      }
+    },
+    "viz_40": {
+      "type": "splunk.pie",
+      "title": "Notification status (7 days)",
+      "options": {
+        "backgroundColor": "transparent",
+        "showDonutHole": true,
+        "seriesColors": [
+          "#53A051",
+          "#006D9C",
+          "#F1813F",
+          "#6B7380"
+        ]
+      },
+      "dataSources": {
+        "primary": "ds_39"
+      }
+    },
+    "viz_41": {
+      "type": "splunk.rectangle",
+      "options": {
+        "fillColor": "#171A20",
+        "strokeColor": "#2A2F38",
+        "strokeWidth": 1,
+        "rx": 10
+      }
+    },
+    "viz_43": {
+      "type": "splunk.column",
+      "title": "Assignments per day by urgency",
+      "options": {
+        "backgroundColor": "transparent",
+        "stackMode": "stacked",
+        "seriesColorsByField": {
+          "critical": "#DC4E41",
+          "high": "#F1813F",
+          "medium": "#F8BE34",
+          "low": "#53A051",
+          "informational": "#006D9C",
+          "info": "#006D9C"
+        },
+        "legendDisplay": "top",
+        "xAxisTitleVisibility": "hide",
+        "yAxisTitleVisibility": "hide"
+      },
+      "dataSources": {
+        "primary": "ds_42"
+      }
+    },
+    "viz_44": {
+      "type": "splunk.rectangle",
+      "options": {
+        "fillColor": "#171A20",
+        "strokeColor": "#2A2F38",
+        "strokeWidth": 1,
+        "rx": 10
+      }
+    },
+    "viz_46": {
+      "type": "splunk.bar",
+      "title": "Assignments per analyst (7 days)",
+      "options": {
+        "backgroundColor": "transparent",
+        "seriesColors": [
+          "#3B82F6"
+        ],
+        "legendDisplay": "off",
+        "xAxisTitleVisibility": "hide",
+        "yAxisTitleVisibility": "hide"
+      },
+      "dataSources": {
+        "primary": "ds_45"
+      }
+    },
+    "viz_47": {
+      "type": "splunk.rectangle",
+      "options": {
+        "fillColor": "#171A20",
+        "strokeColor": "#2A2F38",
+        "strokeWidth": 1,
+        "rx": 10
+      }
+    },
+    "viz_49": {
+      "type": "splunk.table",
+      "title": "Latest assignments",
+      "options": {
+        "backgroundColor": "transparent",
+        "count": 10,
+        "columnFormat": {
+          "urgency": {
+            "rowBackgroundColors": "> table | seriesByName(\"urgency\") | matchValue(cfg_urgency_0)"
+          },
+          "notify_status": {
+            "rowBackgroundColors": "> table | seriesByName(\"notify_status\") | matchValue(cfg_notify_status_1)"
+          }
+        }
+      },
+      "dataSources": {
+        "primary": "ds_48"
+      },
+      "context": {
+        "cfg_urgency_0": [
+          {
+            "match": "critical",
+            "value": "#5A231F"
+          },
+          {
+            "match": "high",
+            "value": "#5A3216"
+          },
+          {
+            "match": "medium",
+            "value": "#4F3F12"
+          },
+          {
+            "match": "low",
+            "value": "#1F4029"
+          },
+          {
+            "match": "informational",
+            "value": "#123A52"
+          }
+        ],
+        "cfg_notify_status_1": [
+          {
+            "match": "to notify",
+            "value": "#123A52"
+          },
+          {
+            "match": "notified",
+            "value": "#1F4029"
+          },
+          {
+            "match": "no e-mail",
+            "value": "#5A3216"
+          },
+          {
+            "match": "already sent",
+            "value": "#2C313A"
+          }
+        ]
+      }
+    },
+    "viz_50": {
+      "type": "splunk.rectangle",
+      "options": {
+        "fillColor": "#171A20",
+        "strokeColor": "#2A2F38",
+        "strokeWidth": 1,
+        "rx": 10
+      }
+    },
+    "viz_52": {
+      "type": "splunk.table",
+      "title": "Untriaged findings past SLA",
+      "options": {
+        "backgroundColor": "transparent",
+        "count": 10,
+        "columnFormat": {
+          "urgency": {
+            "rowBackgroundColors": "> table | seriesByName(\"urgency\") | matchValue(cfg_urgency_0)"
+          },
+          "sla_stage": {
+            "rowBackgroundColors": "> table | seriesByName(\"sla_stage\") | matchValue(cfg_sla_stage_1)"
+          }
+        }
+      },
+      "dataSources": {
+        "primary": "ds_51"
+      },
+      "context": {
+        "cfg_urgency_0": [
+          {
+            "match": "critical",
+            "value": "#5A231F"
+          },
+          {
+            "match": "high",
+            "value": "#5A3216"
+          },
+          {
+            "match": "medium",
+            "value": "#4F3F12"
+          },
+          {
+            "match": "low",
+            "value": "#1F4029"
+          }
+        ],
+        "cfg_sla_stage_1": [
+          {
+            "match": "1x",
+            "value": "#4F3F12"
+          },
+          {
+            "match": "2x",
+            "value": "#5A3216"
+          },
+          {
+            "match": "4x",
+            "value": "#5A231F"
+          }
+        ]
+      }
+    },
+    "viz_53": {
+      "type": "splunk.rectangle",
+      "options": {
+        "fillColor": "#171A20",
+        "strokeColor": "#2A2F38",
+        "strokeWidth": 1,
+        "rx": 10
+      }
+    },
+    "viz_54": {
+      "type": "splunk.markdown",
+      "options": {
+        "markdown": "#### Alert actions\nNotifications use the standard **e-mail** action and any other alert action: **Microsoft Teams**, **ServiceNow event** or **ServiceNow incident**. The owner's address is read from the Splunk account; each change is notified once.",
+        "fontColor": "#C9D1DC"
+      }
+    },
+    "tab_0_bg": {
+      "type": "splunk.rectangle",
+      "options": {
+        "fillColor": "#3B82F6",
+        "fillOpacity": 0.95,
+        "strokeColor": "#3B82F6",
+        "rx": 8
+      },
+      "eventHandlers": [
+        {
+          "type": "drilldown.customUrl",
+          "options": {
+            "url": "/app/es_assignment_notifications_for_splunk/esn_overview",
+            "newTab": false
+          }
+        }
+      ]
+    },
+    "tab_0_icon": {
+      "type": "splunk.image",
+      "options": {
+        "src": "/static/app/es_assignment_notifications_for_splunk/icons/home_on.svg"
+      },
+      "eventHandlers": [
+        {
+          "type": "drilldown.customUrl",
+          "options": {
+            "url": "/app/es_assignment_notifications_for_splunk/esn_overview",
+            "newTab": false
+          }
+        }
+      ]
+    },
+    "tab_0_label": {
+      "type": "splunk.markdown",
+      "options": {
+        "markdown": "[**Overview**](/app/es_assignment_notifications_for_splunk/esn_overview)",
+        "fontColor": "#FFFFFF",
+        "fontSize": "small"
+      }
+    },
+    "tab_1_bg": {
+      "type": "splunk.rectangle",
+      "options": {
+        "fillColor": "#171A20",
+        "fillOpacity": 1,
+        "strokeColor": "#2A2F38",
+        "rx": 8
+      },
+      "eventHandlers": [
+        {
+          "type": "drilldown.customUrl",
+          "options": {
+            "url": "/app/es_assignment_notifications_for_splunk/esn_map3d",
+            "newTab": false
+          }
+        }
+      ]
+    },
+    "tab_1_icon": {
+      "type": "splunk.image",
+      "options": {
+        "src": "/static/app/es_assignment_notifications_for_splunk/icons/net.svg"
+      },
+      "eventHandlers": [
+        {
+          "type": "drilldown.customUrl",
+          "options": {
+            "url": "/app/es_assignment_notifications_for_splunk/esn_map3d",
+            "newTab": false
+          }
+        }
+      ]
+    },
+    "tab_1_label": {
+      "type": "splunk.markdown",
+      "options": {
+        "markdown": "[**3D map**](/app/es_assignment_notifications_for_splunk/esn_map3d)",
+        "fontColor": "#C9CED6",
+        "fontSize": "small"
+      }
+    },
+    "tab_2_bg": {
+      "type": "splunk.rectangle",
+      "options": {
+        "fillColor": "#171A20",
+        "fillOpacity": 1,
+        "strokeColor": "#2A2F38",
+        "rx": 8
+      },
+      "eventHandlers": [
+        {
+          "type": "drilldown.customUrl",
+          "options": {
+            "url": "/app/es_assignment_notifications_for_splunk/guide",
+            "newTab": false
+          }
+        }
+      ]
+    },
+    "tab_2_icon": {
+      "type": "splunk.image",
+      "options": {
+        "src": "/static/app/es_assignment_notifications_for_splunk/icons/book.svg"
+      },
+      "eventHandlers": [
+        {
+          "type": "drilldown.customUrl",
+          "options": {
+            "url": "/app/es_assignment_notifications_for_splunk/guide",
+            "newTab": false
+          }
+        }
+      ]
+    },
+    "tab_2_label": {
+      "type": "splunk.markdown",
+      "options": {
+        "markdown": "[**Guide**](/app/es_assignment_notifications_for_splunk/guide)",
+        "fontColor": "#C9CED6",
+        "fontSize": "small"
+      }
+    }
+  },
+  "inputs": {
+    "input_time": {
+      "type": "input.timerange",
+      "title": "Time range",
+      "options": {
+        "token": "global_time",
+        "defaultValue": "-7d@d,now"
+      }
+    }
+  },
+  "defaults": {
+    "dataSources": {
+      "ds.search": {
+        "options": {
+          "queryParameters": {}
+        }
+      }
+    }
+  },
+  "layout": {
+    "type": "absolute",
+    "options": {
+      "width": 1440,
+      "height": 2106,
+      "display": "auto-scale",
+      "backgroundColor": "#0E1014"
+    },
+    "structure": [
+      {
+        "item": "tab_0_bg",
+        "type": "block",
+        "position": {
+          "x": 10,
+          "y": 0,
+          "w": 200,
+          "h": 44
+        }
+      },
+      {
+        "item": "tab_0_icon",
+        "type": "block",
+        "position": {
+          "x": 22,
+          "y": 10,
+          "w": 24,
+          "h": 24
+        }
+      },
+      {
+        "item": "tab_0_label",
+        "type": "block",
+        "position": {
+          "x": 52,
+          "y": 9,
+          "w": 152,
+          "h": 30
+        }
+      },
+      {
+        "item": "tab_1_bg",
+        "type": "block",
+        "position": {
+          "x": 218,
+          "y": 0,
+          "w": 200,
+          "h": 44
+        }
+      },
+      {
+        "item": "tab_1_icon",
+        "type": "block",
+        "position": {
+          "x": 230,
+          "y": 10,
+          "w": 24,
+          "h": 24
+        }
+      },
+      {
+        "item": "tab_1_label",
+        "type": "block",
+        "position": {
+          "x": 260,
+          "y": 9,
+          "w": 152,
+          "h": 30
+        }
+      },
+      {
+        "item": "tab_2_bg",
+        "type": "block",
+        "position": {
+          "x": 426,
+          "y": 0,
+          "w": 200,
+          "h": 44
+        }
+      },
+      {
+        "item": "tab_2_icon",
+        "type": "block",
+        "position": {
+          "x": 438,
+          "y": 10,
+          "w": 24,
+          "h": 24
+        }
+      },
+      {
+        "item": "tab_2_label",
+        "type": "block",
+        "position": {
+          "x": 468,
+          "y": 9,
+          "w": 152,
+          "h": 30
+        }
+      },
+      {
+        "item": "viz_1",
+        "type": "block",
+        "position": {
+          "x": 0,
+          "y": 56,
+          "w": 1440,
+          "h": 120
+        }
+      },
+      {
+        "item": "viz_2",
+        "type": "block",
+        "position": {
+          "x": 0,
+          "y": 173,
+          "w": 1440,
+          "h": 3
+        }
+      },
+      {
+        "item": "viz_3",
+        "type": "block",
+        "position": {
+          "x": 24,
+          "y": 84,
+          "w": 64,
+          "h": 64
+        }
+      },
+      {
+        "item": "viz_4",
+        "type": "block",
+        "position": {
+          "x": 106,
+          "y": 78,
+          "w": 1100,
+          "h": 84
+        }
+      },
+      {
+        "item": "viz_5",
+        "type": "block",
+        "position": {
+          "x": 24,
+          "y": 194,
+          "w": 220,
+          "h": 104
+        }
+      },
+      {
+        "item": "viz_6",
+        "type": "block",
+        "position": {
+          "x": 38,
+          "y": 210,
+          "w": 40,
+          "h": 40
+        }
+      },
+      {
+        "item": "viz_7",
+        "type": "block",
+        "position": {
+          "x": 48,
+          "y": 220,
+          "w": 20,
+          "h": 20
+        }
+      },
+      {
+        "item": "viz_9",
+        "type": "block",
+        "position": {
+          "x": 84,
+          "y": 198,
+          "w": 154,
+          "h": 96
+        }
+      },
+      {
+        "item": "viz_10",
+        "type": "block",
+        "position": {
+          "x": 258,
+          "y": 194,
+          "w": 220,
+          "h": 104
+        }
+      },
+      {
+        "item": "viz_11",
+        "type": "block",
+        "position": {
+          "x": 272,
+          "y": 210,
+          "w": 40,
+          "h": 40
+        }
+      },
+      {
+        "item": "viz_12",
+        "type": "block",
+        "position": {
+          "x": 282,
+          "y": 220,
+          "w": 20,
+          "h": 20
+        }
+      },
+      {
+        "item": "viz_14",
+        "type": "block",
+        "position": {
+          "x": 318,
+          "y": 198,
+          "w": 154,
+          "h": 96
+        }
+      },
+      {
+        "item": "viz_15",
+        "type": "block",
+        "position": {
+          "x": 493,
+          "y": 194,
+          "w": 220,
+          "h": 104
+        }
+      },
+      {
+        "item": "viz_16",
+        "type": "block",
+        "position": {
+          "x": 507,
+          "y": 210,
+          "w": 40,
+          "h": 40
+        }
+      },
+      {
+        "item": "viz_17",
+        "type": "block",
+        "position": {
+          "x": 517,
+          "y": 220,
+          "w": 20,
+          "h": 20
+        }
+      },
+      {
+        "item": "viz_19",
+        "type": "block",
+        "position": {
+          "x": 553,
+          "y": 198,
+          "w": 154,
+          "h": 96
+        }
+      },
+      {
+        "item": "viz_20",
+        "type": "block",
+        "position": {
+          "x": 727,
+          "y": 194,
+          "w": 220,
+          "h": 104
+        }
+      },
+      {
+        "item": "viz_21",
+        "type": "block",
+        "position": {
+          "x": 741,
+          "y": 210,
+          "w": 40,
+          "h": 40
+        }
+      },
+      {
+        "item": "viz_22",
+        "type": "block",
+        "position": {
+          "x": 751,
+          "y": 220,
+          "w": 20,
+          "h": 20
+        }
+      },
+      {
+        "item": "viz_24",
+        "type": "block",
+        "position": {
+          "x": 787,
+          "y": 198,
+          "w": 154,
+          "h": 96
+        }
+      },
+      {
+        "item": "viz_25",
+        "type": "block",
+        "position": {
+          "x": 961,
+          "y": 194,
+          "w": 220,
+          "h": 104
+        }
+      },
+      {
+        "item": "viz_26",
+        "type": "block",
+        "position": {
+          "x": 975,
+          "y": 210,
+          "w": 40,
+          "h": 40
+        }
+      },
+      {
+        "item": "viz_27",
+        "type": "block",
+        "position": {
+          "x": 985,
+          "y": 220,
+          "w": 20,
+          "h": 20
+        }
+      },
+      {
+        "item": "viz_29",
+        "type": "block",
+        "position": {
+          "x": 1021,
+          "y": 198,
+          "w": 154,
+          "h": 96
+        }
+      },
+      {
+        "item": "viz_30",
+        "type": "block",
+        "position": {
+          "x": 1196,
+          "y": 194,
+          "w": 220,
+          "h": 104
+        }
+      },
+      {
+        "item": "viz_31",
+        "type": "block",
+        "position": {
+          "x": 1210,
+          "y": 210,
+          "w": 40,
+          "h": 40
+        }
+      },
+      {
+        "item": "viz_32",
+        "type": "block",
+        "position": {
+          "x": 1220,
+          "y": 220,
+          "w": 20,
+          "h": 20
+        }
+      },
+      {
+        "item": "viz_34",
+        "type": "block",
+        "position": {
+          "x": 1256,
+          "y": 198,
+          "w": 154,
+          "h": 96
+        }
+      },
+      {
+        "item": "viz_35",
+        "type": "block",
+        "position": {
+          "x": 24,
+          "y": 312,
+          "w": 923,
+          "h": 458
+        }
+      },
+      {
+        "item": "viz_37",
+        "type": "block",
+        "position": {
+          "x": 30,
+          "y": 318,
+          "w": 911,
+          "h": 446
+        }
+      },
+      {
+        "item": "viz_38",
+        "type": "block",
+        "position": {
+          "x": 961,
+          "y": 312,
+          "w": 455,
+          "h": 458
+        }
+      },
+      {
+        "item": "viz_40",
+        "type": "block",
+        "position": {
+          "x": 967,
+          "y": 318,
+          "w": 443,
+          "h": 446
+        }
+      },
+      {
+        "item": "viz_41",
+        "type": "block",
+        "position": {
+          "x": 24,
+          "y": 784,
+          "w": 806,
+          "h": 458
+        }
+      },
+      {
+        "item": "viz_43",
+        "type": "block",
+        "position": {
+          "x": 30,
+          "y": 790,
+          "w": 794,
+          "h": 446
+        }
+      },
+      {
+        "item": "viz_44",
+        "type": "block",
+        "position": {
+          "x": 844,
+          "y": 784,
+          "w": 572,
+          "h": 458
+        }
+      },
+      {
+        "item": "viz_46",
+        "type": "block",
+        "position": {
+          "x": 850,
+          "y": 790,
+          "w": 560,
+          "h": 446
+        }
+      },
+      {
+        "item": "viz_47",
+        "type": "block",
+        "position": {
+          "x": 24,
+          "y": 1256,
+          "w": 806,
+          "h": 576
+        }
+      },
+      {
+        "item": "viz_49",
+        "type": "block",
+        "position": {
+          "x": 30,
+          "y": 1262,
+          "w": 794,
+          "h": 564
+        }
+      },
+      {
+        "item": "viz_50",
+        "type": "block",
+        "position": {
+          "x": 844,
+          "y": 1256,
+          "w": 572,
+          "h": 576
+        }
+      },
+      {
+        "item": "viz_52",
+        "type": "block",
+        "position": {
+          "x": 850,
+          "y": 1262,
+          "w": 560,
+          "h": 564
+        }
+      },
+      {
+        "item": "viz_53",
+        "type": "block",
+        "position": {
+          "x": 24,
+          "y": 1846,
+          "w": 1392,
+          "h": 222
+        }
+      },
+      {
+        "item": "viz_54",
+        "type": "block",
+        "position": {
+          "x": 40,
+          "y": 1858,
+          "w": 1360,
+          "h": 198
+        }
+      }
+    ],
+    "globalInputs": [
+      "input_time"
+    ]
+  }
+}
+]]></definition>
+  <meta type="hiddenElements"><![CDATA[
+{"hideEdit": false, "hideOpenInSearch": false, "hideExport": false}
+]]></meta>
+</dashboard>

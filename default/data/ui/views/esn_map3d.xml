@@ -1,0 +1,362 @@
+<dashboard version="2" theme="dark">
+  <label>3D map</label>
+  <description>Who assigns findings to whom, and at which urgency. Analysts with untriaged findings past SLA are flagged.</description>
+  <definition><![CDATA[
+{
+  "title": "3D map",
+  "description": "Who assigns findings to whom, and at which urgency. Analysts with untriaged findings past SLA are flagged.",
+  "dataSources": {
+    "ds_map": {
+      "type": "ds.search",
+      "name": "ds_map",
+      "options": {
+        "query": "| `esn_new_assignments(7d)` | eval assigned_by=coalesce(assigned_by,\"unknown\"), urgency=lower(coalesce(urgency,\"unknown\")) | stats count by assigned_by owner urgency | join type=left owner [| `esn_untriaged(5)` | stats count as untriaged by owner] | eval u=if(untriaged>0,1,0) | appendpipe [stats sum(count) as value max(u) as target_flag by assigned_by owner | rename assigned_by as source owner as target | eval source_tier=\"Assigned by\", target_tier=\"Analysts\", source_flag=0] | appendpipe [where isnotnull(urgency) | stats sum(count) as value max(u) as source_flag by owner urgency | rename owner as source urgency as target | eval source_tier=\"Analysts\", target_tier=\"Urgency\", target_flag=0] | where isnotnull(source_tier) | table source target value source_tier target_tier source_flag target_flag\n| eval weight=value, flag=max(coalesce(source_flag,0),coalesce(target_flag,0))\n| table source target weight source_tier target_tier flag\n| eval source_icon=case(source_tier=\"Assigned by\", \"user\", source_tier=\"Analysts\", \"users\", source_tier=\"Urgency\", \"alert\", true(), \"layers\"), target_icon=case(target_tier=\"Assigned by\", \"user\", target_tier=\"Analysts\", \"users\", target_tier=\"Urgency\", \"alert\", true(), \"layers\")\n| eval source_tier=case(source_tier=\"Assigned by\", \"1 Assigned by\", source_tier=\"Analysts\", \"2 Analysts\", source_tier=\"Urgency\", \"3 Urgency\", true(), source_tier), target_tier=case(target_tier=\"Assigned by\", \"1 Assigned by\", target_tier=\"Analysts\", \"2 Analysts\", target_tier=\"Urgency\", \"3 Urgency\", true(), target_tier)",
+        "queryParameters": {
+          "earliest": "$tr.earliest$",
+          "latest": "$tr.latest$"
+        }
+      }
+    },
+    "ds_links": {
+      "type": "ds.search",
+      "name": "ds_links",
+      "options": {
+        "query": "| `esn_new_assignments(7d)` | eval assigned_by=coalesce(assigned_by,\"unknown\"), urgency=lower(coalesce(urgency,\"unknown\")) | stats count by assigned_by owner urgency | join type=left owner [| `esn_untriaged(5)` | stats count as untriaged by owner] | eval u=if(untriaged>0,1,0) | appendpipe [stats sum(count) as value max(u) as target_flag by assigned_by owner | rename assigned_by as source owner as target | eval source_tier=\"Assigned by\", target_tier=\"Analysts\", source_flag=0] | appendpipe [where isnotnull(urgency) | stats sum(count) as value max(u) as source_flag by owner urgency | rename owner as source urgency as target | eval source_tier=\"Analysts\", target_tier=\"Urgency\", target_flag=0] | where isnotnull(source_tier) | table source target value source_tier target_tier source_flag target_flag\n| eval weight=value, flag=max(coalesce(source_flag,0),coalesce(target_flag,0))\n| table source target weight source_tier target_tier flag\n| eval source_icon=case(source_tier=\"Assigned by\", \"user\", source_tier=\"Analysts\", \"users\", source_tier=\"Urgency\", \"alert\", true(), \"layers\"), target_icon=case(target_tier=\"Assigned by\", \"user\", target_tier=\"Analysts\", \"users\", target_tier=\"Urgency\", \"alert\", true(), \"layers\")\n| eval source_tier=case(source_tier=\"Assigned by\", \"1 Assigned by\", source_tier=\"Analysts\", \"2 Analysts\", source_tier=\"Urgency\", \"3 Urgency\", true(), source_tier), target_tier=case(target_tier=\"Assigned by\", \"1 Assigned by\", target_tier=\"Analysts\", \"2 Analysts\", target_tier=\"Urgency\", \"3 Urgency\", true(), target_tier)\n| where \"$node$\"=\"*\" OR source=\"$node$\" OR target=\"$node$\" | table source_tier source target_tier target weight flag | sort - flag - weight",
+        "queryParameters": {
+          "earliest": "$tr.earliest$",
+          "latest": "$tr.latest$"
+        }
+      }
+    }
+  },
+  "visualizations": {
+    "viz_map": {
+      "type": "es_assignment_notifications_for_splunk.flowmap",
+      "title": "Drag to rotate, scroll to zoom, click a tile to list its links",
+      "options": {
+        "backgroundColor": "#171A20"
+      },
+      "dataSources": {
+        "primary": "ds_map"
+      },
+      "eventHandlers": [
+        {
+          "type": "drilldown.setToken",
+          "options": {
+            "tokens": [
+              {
+                "token": "node",
+                "key": "row.source.value"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    "viz_links": {
+      "type": "splunk.table",
+      "title": "Links of the selected tile",
+      "options": {
+        "backgroundColor": "#171A20",
+        "count": 20
+      },
+      "dataSources": {
+        "primary": "ds_links"
+      }
+    },
+    "viz_head": {
+      "type": "splunk.markdown",
+      "options": {
+        "markdown": "## 3D map\nWho assigns findings to whom, and at which urgency. Analysts with untriaged findings past SLA are flagged.",
+        "fontColor": "#E6E9EE",
+        "fontSize": "large"
+      }
+    },
+    "tab_0_bg": {
+      "type": "splunk.rectangle",
+      "options": {
+        "fillColor": "#171A20",
+        "fillOpacity": 1,
+        "strokeColor": "#2A2F38",
+        "rx": 8
+      },
+      "eventHandlers": [
+        {
+          "type": "drilldown.customUrl",
+          "options": {
+            "url": "/app/es_assignment_notifications_for_splunk/esn_overview",
+            "newTab": false
+          }
+        }
+      ]
+    },
+    "tab_0_icon": {
+      "type": "splunk.image",
+      "options": {
+        "src": "/static/app/es_assignment_notifications_for_splunk/icons/home.svg"
+      },
+      "eventHandlers": [
+        {
+          "type": "drilldown.customUrl",
+          "options": {
+            "url": "/app/es_assignment_notifications_for_splunk/esn_overview",
+            "newTab": false
+          }
+        }
+      ]
+    },
+    "tab_0_label": {
+      "type": "splunk.markdown",
+      "options": {
+        "markdown": "[**Overview**](/app/es_assignment_notifications_for_splunk/esn_overview)",
+        "fontColor": "#C9CED6",
+        "fontSize": "small"
+      }
+    },
+    "tab_1_bg": {
+      "type": "splunk.rectangle",
+      "options": {
+        "fillColor": "#3B82F6",
+        "fillOpacity": 0.95,
+        "strokeColor": "#3B82F6",
+        "rx": 8
+      },
+      "eventHandlers": [
+        {
+          "type": "drilldown.customUrl",
+          "options": {
+            "url": "/app/es_assignment_notifications_for_splunk/esn_map3d",
+            "newTab": false
+          }
+        }
+      ]
+    },
+    "tab_1_icon": {
+      "type": "splunk.image",
+      "options": {
+        "src": "/static/app/es_assignment_notifications_for_splunk/icons/net_on.svg"
+      },
+      "eventHandlers": [
+        {
+          "type": "drilldown.customUrl",
+          "options": {
+            "url": "/app/es_assignment_notifications_for_splunk/esn_map3d",
+            "newTab": false
+          }
+        }
+      ]
+    },
+    "tab_1_label": {
+      "type": "splunk.markdown",
+      "options": {
+        "markdown": "[**3D map**](/app/es_assignment_notifications_for_splunk/esn_map3d)",
+        "fontColor": "#FFFFFF",
+        "fontSize": "small"
+      }
+    },
+    "tab_2_bg": {
+      "type": "splunk.rectangle",
+      "options": {
+        "fillColor": "#171A20",
+        "fillOpacity": 1,
+        "strokeColor": "#2A2F38",
+        "rx": 8
+      },
+      "eventHandlers": [
+        {
+          "type": "drilldown.customUrl",
+          "options": {
+            "url": "/app/es_assignment_notifications_for_splunk/guide",
+            "newTab": false
+          }
+        }
+      ]
+    },
+    "tab_2_icon": {
+      "type": "splunk.image",
+      "options": {
+        "src": "/static/app/es_assignment_notifications_for_splunk/icons/book.svg"
+      },
+      "eventHandlers": [
+        {
+          "type": "drilldown.customUrl",
+          "options": {
+            "url": "/app/es_assignment_notifications_for_splunk/guide",
+            "newTab": false
+          }
+        }
+      ]
+    },
+    "tab_2_label": {
+      "type": "splunk.markdown",
+      "options": {
+        "markdown": "[**Guide**](/app/es_assignment_notifications_for_splunk/guide)",
+        "fontColor": "#C9CED6",
+        "fontSize": "small"
+      }
+    }
+  },
+  "inputs": {
+    "input_1": {
+      "type": "input.timerange",
+      "title": "Time range",
+      "options": {
+        "token": "tr",
+        "defaultValue": "-7d@d,now"
+      }
+    }
+  },
+  "defaults": {
+    "dataSources": {
+      "ds.search": {
+        "options": {
+          "queryParameters": {}
+        }
+      }
+    },
+    "tokens": {
+      "default": {
+        "node": {
+          "value": "*"
+        }
+      }
+    }
+  },
+  "layout": {
+    "type": "absolute",
+    "globalInputs": [
+      "input_1"
+    ],
+    "options": {
+      "width": 1440,
+      "height": 1296,
+      "display": "auto-scale",
+      "backgroundColor": "#0E1014"
+    },
+    "structure": [
+      {
+        "item": "tab_0_bg",
+        "type": "block",
+        "position": {
+          "x": 10,
+          "y": 0,
+          "w": 200,
+          "h": 44
+        }
+      },
+      {
+        "item": "tab_0_icon",
+        "type": "block",
+        "position": {
+          "x": 22,
+          "y": 10,
+          "w": 24,
+          "h": 24
+        }
+      },
+      {
+        "item": "tab_0_label",
+        "type": "block",
+        "position": {
+          "x": 52,
+          "y": 9,
+          "w": 152,
+          "h": 30
+        }
+      },
+      {
+        "item": "tab_1_bg",
+        "type": "block",
+        "position": {
+          "x": 218,
+          "y": 0,
+          "w": 200,
+          "h": 44
+        }
+      },
+      {
+        "item": "tab_1_icon",
+        "type": "block",
+        "position": {
+          "x": 230,
+          "y": 10,
+          "w": 24,
+          "h": 24
+        }
+      },
+      {
+        "item": "tab_1_label",
+        "type": "block",
+        "position": {
+          "x": 260,
+          "y": 9,
+          "w": 152,
+          "h": 30
+        }
+      },
+      {
+        "item": "tab_2_bg",
+        "type": "block",
+        "position": {
+          "x": 426,
+          "y": 0,
+          "w": 200,
+          "h": 44
+        }
+      },
+      {
+        "item": "tab_2_icon",
+        "type": "block",
+        "position": {
+          "x": 438,
+          "y": 10,
+          "w": 24,
+          "h": 24
+        }
+      },
+      {
+        "item": "tab_2_label",
+        "type": "block",
+        "position": {
+          "x": 468,
+          "y": 9,
+          "w": 152,
+          "h": 30
+        }
+      },
+      {
+        "item": "viz_head",
+        "type": "block",
+        "position": {
+          "x": 10,
+          "y": 56,
+          "w": 1420,
+          "h": 84
+        }
+      },
+      {
+        "item": "viz_map",
+        "type": "block",
+        "position": {
+          "x": 10,
+          "y": 152,
+          "w": 1420,
+          "h": 680
+        }
+      },
+      {
+        "item": "viz_links",
+        "type": "block",
+        "position": {
+          "x": 10,
+          "y": 846,
+          "w": 1420,
+          "h": 420
+        }
+      }
+    ]
+  }
+}
+]]></definition>
+  <meta type="hiddenElements"><![CDATA[{"hideEdit": false, "hideOpenInSearch": false, "hideExport": false}]]></meta>
+</dashboard>
